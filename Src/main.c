@@ -228,7 +228,7 @@ int main(void)
   {		
 			
 //		 测试装甲灯效	
-//		                         
+		                         
 //		Ctrl_ws2812(0x001U, 1U, 0U, 0U);
 //			HAL_Delay(100);
 //		Ctrl_ws2812(0x002U, 1U, 0U, 0U); 
@@ -239,11 +239,11 @@ int main(void)
 //			HAL_Delay(100);
 //		Ctrl_ws2812(0x005U, 1U, 0U, 0U); 
 //			HAL_Delay(100);
-//		
+		
 
 		
 //		这是有遥控器的正常版本
-//		
+		
     uint32_t now_ms = HAL_GetTick();
     sanitize_remote_channels();
 
@@ -317,6 +317,7 @@ int main(void)
     }
 
     send_light_frames(energy_mechanism_get_light_mode(&g_energy_mechanism));
+		HAL_Delay(1);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

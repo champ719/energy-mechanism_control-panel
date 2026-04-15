@@ -143,7 +143,7 @@ int16_t energy_mechanism_get_target_speed(energy_mechanism_t *energy_mechanism,
 const uint8_t *energy_mechanism_get_light_state(const energy_mechanism_t *energy_mechanism)
 {
     return energy_mechanism->light_state;
-}
+ }
 
 uint8_t energy_mechanism_get_hit_state(const energy_mechanism_t *energy_mechanism)
 {
