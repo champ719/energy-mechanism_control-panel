@@ -229,12 +229,16 @@ int main(void)
 			
 //		 测试装甲灯效	
 //		                         
-//		Ctrl_ws2812(0x001U, 2U, 0U, 0U);
-//		Ctrl_ws2812(0x002U, 2U, 0U, 0U); 
-//		Ctrl_ws2812(0x003U, 2U, 0U, 0U);  
-//		Ctrl_ws2812(0x004U, 2U, 0U, 0U); 
-//		Ctrl_ws2812(0x005U, 2U, 0U, 0U); 
-//		HAL_Delay(1000);
+//		Ctrl_ws2812(0x001U, 1U, 0U, 0U);
+//			HAL_Delay(100);
+//		Ctrl_ws2812(0x002U, 1U, 0U, 0U); 
+//			HAL_Delay(100);
+//		Ctrl_ws2812(0x003U, 1U, 0U, 0U);  
+//			HAL_Delay(100);
+//		Ctrl_ws2812(0x004U, 1U, 0U, 0U); 
+//			HAL_Delay(100);
+//		Ctrl_ws2812(0x005U, 1U, 0U, 0U); 
+//			HAL_Delay(100);
 //		
 
 		
