@@ -1,0 +1,4 @@
+Load "can\\can.axf" 
+No ST-LINK detected
+Error: Flash Download failed  -  Target DLL has been cancelled
+Flash Load finished at 17:59:16

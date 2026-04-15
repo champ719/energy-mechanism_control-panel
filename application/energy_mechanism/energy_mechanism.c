@@ -1,0 +1,199 @@
+#include "energy_mechanism/energy_mechanism.h"
+#include <stddef.h>
+
+/* 拷贝灯状态 */
+static void energy_mechanism_copy_lights(energy_mechanism_t *energy_mechanism, const uint8_t *source)
+{
+    for (uint8_t i = 0U; i < SMALL_ENERGY_ARMOR_COUNT; i++)
+    {
+        energy_mechanism->light_state[i] = source[i];
+    }
+}
+
+/* ⭐核心：统一输出（决定发给灯板的模式） */
+static void energy_mechanism_sync_outputs(energy_mechanism_t *energy_mechanism)
+{
+    if (energy_mechanism->mode == ENERGY_MODE_SMALL)
+    {
+        energy_mechanism_copy_lights(energy_mechanism, energy_mechanism->small_energy.light_state);
+        energy_mechanism->hit_state = energy_mechanism->small_energy.hit_count;
+
+        energy_mechanism->light_mode = LIGHT_MODE_SMALL;
+    }
+    else
+    {
+        energy_mechanism_copy_lights(energy_mechanism, energy_mechanism->big_energy.light_state);
+        energy_mechanism->hit_state = energy_mechanism->big_energy.group_count;
+
+        if (energy_mechanism->hit_state == 0U)
+        {
+            energy_mechanism->light_mode = LIGHT_MODE_RUN;
+        }
+        else
+        {
+            energy_mechanism->light_mode = LIGHT_MODE_HIT;
+        }
+    }
+}
+
+void energy_mechanism_init(energy_mechanism_t *energy_mechanism, uint32_t seed)
+{
+    energy_mechanism->mode = ENERGY_MODE_BIG;
+    energy_mechanism->light_mode = LIGHT_MODE_OFF;
+    energy_mechanism->hit_state = 0U;
+
+    small_energy_init(&energy_mechanism->small_energy, seed);
+    big_energy_init(&energy_mechanism->big_energy, seed);
+
+    energy_mechanism_sync_outputs(energy_mechanism);
+}
+
+void energy_mechanism_set_mode(energy_mechanism_t *energy_mechanism, uint8_t mode, uint32_t now_ms)
+{
+    if (mode == energy_mechanism->mode)
+    {
+        return;
+    }
+
+    if (energy_mechanism->mode == ENERGY_MODE_SMALL)
+    {
+        small_energy_stop(&energy_mechanism->small_energy);
+    }
+    else
+    {
+        big_energy_stop(&energy_mechanism->big_energy);
+    }
+
+    energy_mechanism->mode = mode;
+
+    if (mode == ENERGY_MODE_SMALL)
+    {
+        small_energy_start(&energy_mechanism->small_energy, now_ms);
+    }
+    else
+    {
+        big_energy_start(&energy_mechanism->big_energy, now_ms);
+    }
+
+    energy_mechanism_sync_outputs(energy_mechanism);
+}
+
+void energy_mechanism_update(energy_mechanism_t *energy_mechanism, uint32_t now_ms)
+{
+    if (energy_mechanism->mode == ENERGY_MODE_SMALL)
+    {
+        small_energy_start(&energy_mechanism->small_energy, now_ms);
+        small_energy_update(&energy_mechanism->small_energy, now_ms);
+    }
+    else
+    {
+        big_energy_start(&energy_mechanism->big_energy, now_ms);
+        big_energy_update(&energy_mechanism->big_energy, now_ms);
+    }
+
+    energy_mechanism_sync_outputs(energy_mechanism);
+}
+
+void energy_mechanism_register_hit(energy_mechanism_t *energy_mechanism, uint8_t armor_index, uint32_t now_ms)
+{
+    if (energy_mechanism->mode == ENERGY_MODE_SMALL)
+    {
+        small_energy_register_hit(&energy_mechanism->small_energy, armor_index, now_ms);
+    }
+    else
+    {
+        big_energy_register_hit(&energy_mechanism->big_energy, armor_index, now_ms);
+    }
+
+    energy_mechanism_sync_outputs(energy_mechanism);
+}
+
+void energy_mechanism_apply_hits(energy_mechanism_t *energy_mechanism, uint8_t *hit_flags, uint32_t now_ms)
+{
+    for (uint8_t i = 0U; i < SMALL_ENERGY_ARMOR_COUNT; i++)
+    {
+        if (hit_flags[i] != 0U)
+        {
+            energy_mechanism_register_hit(energy_mechanism, i, now_ms);
+            hit_flags[i] = 0U;
+        }
+    }
+}
+
+int16_t energy_mechanism_get_target_speed(energy_mechanism_t *energy_mechanism,
+                                          uint8_t run_enabled,
+                                          uint8_t rotation_direction)
+{
+    if (run_enabled == 0U)
+    {
+        return 0;
+    }
+
+    if (energy_mechanism->mode == ENERGY_MODE_BIG)
+    {
+        return big_energy_get_target_speed(&energy_mechanism->big_energy,
+                                           run_enabled,
+                                           rotation_direction);
+    }
+
+    /* 小能量固定转速 */
+    return (rotation_direction != 0U) ? -2000 : 2000;
+}
+
+const uint8_t *energy_mechanism_get_light_state(const energy_mechanism_t *energy_mechanism)
+{
+    return energy_mechanism->light_state;
+}
+
+uint8_t energy_mechanism_get_hit_state(const energy_mechanism_t *energy_mechanism)
+{
+    return energy_mechanism->hit_state;
+}
+
+/* ⭐新增接口 */
+
+uint8_t energy_mechanism_get_light_mode(const energy_mechanism_t *energy_mechanism)
+{
+    return energy_mechanism->light_mode;
+}
+
+void energy_mechanism_force_off(energy_mechanism_t *energy_mechanism)
+{
+    energy_mechanism->light_mode = LIGHT_MODE_OFF;
+}
+
+uint8_t energy_mechanism_get_current_target(const energy_mechanism_t *energy_mechanism)
+{
+    if (energy_mechanism->mode == ENERGY_MODE_SMALL)
+    {
+        return energy_mechanism->small_energy.current_target;
+    }
+    else
+    {
+        return energy_mechanism->big_energy.active_pair[0];
+    }
+}
+
+const uint8_t *energy_mechanism_get_active_pair(const energy_mechanism_t *energy_mechanism)
+{
+    if (energy_mechanism->mode == ENERGY_MODE_BIG)
+    {
+        return energy_mechanism->big_energy.active_pair;
+    }
+    else
+    {
+        return NULL;
+    }
+}
+
+uint8_t energy_mechanism_get_state(const energy_mechanism_t *energy_mechanism)
+{
+    if (energy_mechanism->mode == ENERGY_MODE_SMALL)
+    {
+        return energy_mechanism->small_energy.state;
+    }
+    else
+    {
+        return energy_mechanism->big_energy.state;
+    }
+}
