@@ -229,15 +229,15 @@ int main(void)
 			
 //		 测试装甲灯效	
 		                         
-//		Ctrl_ws2812(0x001U, 1U, 0U, 0U);
+//		Ctrl_ws2812(0x001U, 1U, 1U, 0U);
 //			HAL_Delay(100);
-//		Ctrl_ws2812(0x002U, 1U, 0U, 0U); 
+//		Ctrl_ws2812(0x002U, 1U, 2U, 0U); 
 //			HAL_Delay(100);
-//		Ctrl_ws2812(0x003U, 1U, 0U, 0U);  
+//		Ctrl_ws2812(0x003U, 1U, 3U, 0U);  
 //			HAL_Delay(100);
-//		Ctrl_ws2812(0x004U, 1U, 0U, 0U); 
+//		Ctrl_ws2812(0x004U, 1U, 4U, 0U); 
 //			HAL_Delay(100);
-//		Ctrl_ws2812(0x005U, 1U, 0U, 0U); 
+//		Ctrl_ws2812(0x005U, 1U, 5U, 0U); 
 //			HAL_Delay(100);
 		
 
@@ -246,43 +246,6 @@ int main(void)
 		
     uint32_t now_ms = HAL_GetTick();
     sanitize_remote_channels();
-
-    // Check channel[1] for joystick control
-    uint8_t current_channel_state;
-    if (channel[1] < 600U)
-    {
-        current_channel_state = 0U; // up
-    }
-    else if (channel[1] > 1400U)
-    {
-        current_channel_state = 2U; // down
-    }
-    else
-    {
-        current_channel_state = 1U; // mid
-    }
-
-    if (current_channel_state == 0U && last_channel_state != 0U)
-    {
-        if (energy_mode == ENERGY_MODE_SMALL)
-        {
-            uint8_t current_target = energy_mechanism_get_current_target(&g_energy_mechanism);
-            if (current_target != 0xFFU)
-            {
-                energy_mechanism_register_hit(&g_energy_mechanism, current_target, now_ms);
-            }
-        }
-        else if (energy_mode == ENERGY_MODE_BIG)
-        {
-            const uint8_t *active_pair = energy_mechanism_get_active_pair(&g_energy_mechanism);
-            if (active_pair != NULL && active_pair[0] != BIG_ENERGY_INVALID_ARMOR)
-            {
-                energy_mechanism_register_hit(&g_energy_mechanism, active_pair[0], now_ms);
-            }
-        }
-    }
-
-    last_channel_state = current_channel_state;
 
     Sine_state = remote_is_run_enabled();
     energy_mode = remote_get_energy_mode();
@@ -316,8 +279,59 @@ int main(void)
         stop_all_motors();
     }
 
-    send_light_frames(energy_mechanism_get_light_mode(&g_energy_mechanism));
+    /* 遥控器通道1（拨杆/摇杆上拨）触发：击中当前点亮装甲（上沿触发，避免连发） */
+    uint8_t current_channel_state;
+    if (channel[1] < 600U)
+    {
+        current_channel_state = 0U; // up
+    }
+    else if (channel[1] > 1400U)
+    {
+        current_channel_state = 2U; // down
+    }
+    else
+    {
+        current_channel_state = 1U; // mid
+    }
+
+    if (current_channel_state == 0U && last_channel_state != 0U)
+    {
+        if (energy_mode == ENERGY_MODE_SMALL)
+        {
+            uint8_t current_target = energy_mechanism_get_current_target(&g_energy_mechanism);
+            if (current_target != 0xFFU)
+            {
+                energy_mechanism_register_hit(&g_energy_mechanism, current_target, now_ms);
+            }
+        }
+        else if (energy_mode == ENERGY_MODE_BIG)
+        {
+            const uint8_t *active_pair = energy_mechanism_get_active_pair(&g_energy_mechanism);
+            if (active_pair != NULL && active_pair[0] != BIG_ENERGY_INVALID_ARMOR)
+            {
+                uint8_t target_armor = active_pair[0];
+
+                if (g_energy_mechanism.big_energy.state == BIG_ENERGY_STATE_WAIT_SECOND_HIT &&
+                    g_energy_mechanism.big_energy.first_hit_armor < BIG_ENERGY_ARMOR_COUNT)
+                {
+                    uint8_t first_hit = g_energy_mechanism.big_energy.first_hit_armor;
+                    uint8_t other = (active_pair[0] == first_hit) ? active_pair[1] : active_pair[0];
+                    if (other < BIG_ENERGY_ARMOR_COUNT)
+                    {
+                        target_armor = other;
+                    }
+                }
+
+                energy_mechanism_register_hit(&g_energy_mechanism, target_armor, now_ms);
+            }
+        }
+    }
+
+    last_channel_state = current_channel_state;
+
+    send_light_frames(energy_mechanism_get_hit_state(&g_energy_mechanism));
 		HAL_Delay(1);
+
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

@@ -8,7 +8,7 @@
 #define BIG_ENERGY_GROUP_TARGET 5U
 #define BIG_ENERGY_INVALID_ARMOR 0xFFU
 #define BIG_ENERGY_FIRST_HIT_WINDOW_MS 2500U
-#define BIG_ENERGY_SECOND_HIT_WINDOW_MS 1000U
+#define BIG_ENERGY_SECOND_HIT_WINDOW_MS 1500U
 
 typedef enum
 {
@@ -20,10 +20,9 @@ typedef enum
 
 typedef enum
 {
-    BIG_ENERGY_LIGHT_OFF = 3,
-    BIG_ENERGY_LIGHT_ACTIVE = 0,
-    BIG_ENERGY_LIGHT_HIT = 2,
-    BIG_ENERGY_LIGHT_SUCCESS = 2,
+    /* 0: 待激活(当前需要击打的装甲)；1: 其它(包含已激活/未激活但非当前目标) */
+    BIG_ENERGY_LIGHT_PENDING = 0,
+    BIG_ENERGY_LIGHT_OTHER = 1,
 } big_energy_light_state_e;
 
 typedef struct

@@ -9,22 +9,13 @@ static void big_energy_refresh_lights(big_energy_t *big_energy)
 
     for (i = 0U; i < BIG_ENERGY_ARMOR_COUNT; i++)
     {
-        if ((big_energy->activated_mask & (1U << i)) != 0U)
-        {
-            big_energy->light_state[i] = BIG_ENERGY_LIGHT_SUCCESS;  // 2, activated
-        }
-        else
-        {
-            big_energy->light_state[i] = BIG_ENERGY_LIGHT_OFF;  // 3
-        }
+        /* 默认全部为“其它”(1)：不区分已激活/未激活，只有当前待激活目标为 0 */
+        big_energy->light_state[i] = BIG_ENERGY_LIGHT_OTHER;
     }
 
     if (big_energy->state == BIG_ENERGY_STATE_SUCCESS)
     {
-        for (i = 0U; i < BIG_ENERGY_ARMOR_COUNT; i++)
-        {
-            big_energy->light_state[i] = BIG_ENERGY_LIGHT_SUCCESS;
-        }
+        /* 成功状态下已无“待激活目标”，保持全部为 1 */
         return;
     }
 
@@ -32,51 +23,30 @@ static void big_energy_refresh_lights(big_energy_t *big_energy)
     {
         if (big_energy->active_pair[i] < BIG_ENERGY_ARMOR_COUNT)
         {
-            big_energy->light_state[big_energy->active_pair[i]] = BIG_ENERGY_LIGHT_ACTIVE;
+            big_energy->light_state[big_energy->active_pair[i]] = BIG_ENERGY_LIGHT_PENDING;
         }
     }
 
-    if (big_energy->first_hit_armor < BIG_ENERGY_ARMOR_COUNT)
+    /* 第一击后进入等待窗口：已命中的那一片不再属于“待激活”，保持为 1 */
+    if (big_energy->state == BIG_ENERGY_STATE_WAIT_SECOND_HIT &&
+        big_energy->first_hit_armor < BIG_ENERGY_ARMOR_COUNT)
     {
-        big_energy->light_state[big_energy->first_hit_armor] = BIG_ENERGY_LIGHT_HIT;
+        big_energy->light_state[big_energy->first_hit_armor] = BIG_ENERGY_LIGHT_OTHER;
     }
 }
 
 static void big_energy_select_pair(big_energy_t *big_energy, uint32_t now_ms)
 {
-    uint8_t candidates[BIG_ENERGY_ARMOR_COUNT];
-    uint8_t candidate_count = 0;
-    uint8_t i = 0;
-
-    for (i = 0; i < BIG_ENERGY_ARMOR_COUNT; i++)
+    /* 每组随机点亮两块装甲：不限制单块装甲可被点亮/击打的次数 */
+    uint8_t first = (uint8_t)(rand() % BIG_ENERGY_ARMOR_COUNT);
+    uint8_t second = first;
+    while (second == first)
     {
-        if ((big_energy->activated_mask & (1U << i)) == 0U)
-        {
-            candidates[candidate_count] = i;
-            candidate_count++;
-        }
+        second = (uint8_t)(rand() % BIG_ENERGY_ARMOR_COUNT);
     }
 
-    if (candidate_count < 2)
-    {
-        // Not enough candidates, perhaps success or error
-        big_energy->state = BIG_ENERGY_STATE_SUCCESS;
-        big_energy->active_pair[0] = BIG_ENERGY_INVALID_ARMOR;
-        big_energy->active_pair[1] = BIG_ENERGY_INVALID_ARMOR;
-        big_energy->deadline_ms = 0U;
-        big_energy_refresh_lights(big_energy);
-        return;
-    }
-
-    uint8_t first_index = (uint8_t)(rand() % candidate_count);
-    uint8_t second_index = first_index;
-    while (second_index == first_index)
-    {
-        second_index = (uint8_t)(rand() % candidate_count);
-    }
-
-    big_energy->active_pair[0] = candidates[first_index];
-    big_energy->active_pair[1] = candidates[second_index];
+    big_energy->active_pair[0] = first;
+    big_energy->active_pair[1] = second;
     big_energy->first_hit_armor = BIG_ENERGY_INVALID_ARMOR;
     big_energy->state = BIG_ENERGY_STATE_WAIT_FIRST_HIT;
     big_energy->deadline_ms = now_ms + BIG_ENERGY_FIRST_HIT_WINDOW_MS;
@@ -101,7 +71,7 @@ static void big_energy_reset(big_energy_t *big_energy)
 
     for (i = 0U; i < BIG_ENERGY_ARMOR_COUNT; i++)
     {
-        big_energy->light_state[i] = BIG_ENERGY_LIGHT_OFF;
+        big_energy->light_state[i] = BIG_ENERGY_LIGHT_OTHER;
     }
 }
 
@@ -128,6 +98,7 @@ static uint8_t big_energy_is_active_armor(const big_energy_t *big_energy, uint8_
 
 static uint8_t big_energy_get_other_armor(const big_energy_t *big_energy)
 {
+    /* active_pair[1] 可能为 INVALID（仅剩 1 块未激活装甲时） */
     if (big_energy->active_pair[0] == big_energy->first_hit_armor)
     {
         return big_energy->active_pair[1];
@@ -183,8 +154,21 @@ void big_energy_register_hit(big_energy_t *big_energy, uint8_t armor_index, uint
         }
 
         big_energy->first_hit_armor = armor_index;
-        big_energy->activated_mask |= (1U << armor_index);
+        /* 不限制单块装甲只能命中一次：activated_mask 不再参与组选择 */
         /* 首击成功后，切到第二击短窗口，便于实验室里验证 1 秒补击逻辑。 */
+        big_energy->group_count++;
+
+        /* 每命中一次即完成 1 组（hit_state=group_count） */
+        if (big_energy->group_count >= BIG_ENERGY_GROUP_TARGET)
+        {
+            big_energy->state = BIG_ENERGY_STATE_SUCCESS;
+            big_energy->first_hit_armor = BIG_ENERGY_INVALID_ARMOR;
+            big_energy->deadline_ms = 0U;
+            big_energy_refresh_lights(big_energy);
+            return;
+        }
+
+        /* 成功命中当前组其中一片后，保持当前组 1.5 秒，等待另一片是否也能命中 */
         big_energy->state = BIG_ENERGY_STATE_WAIT_SECOND_HIT;
         big_energy->deadline_ms = now_ms + BIG_ENERGY_SECOND_HIT_WINDOW_MS;
         big_energy_refresh_lights(big_energy);
@@ -196,21 +180,11 @@ void big_energy_register_hit(big_energy_t *big_energy, uint8_t armor_index, uint
         if (armor_index != big_energy_get_other_armor(big_energy))
         {
             /* 第二击必须命中另一块点亮装甲板，否则当前轮失败。 */
-            big_energy_restart_current_group(big_energy, now_ms);
             return;
         }
 
-        big_energy->activated_mask |= (1U << armor_index);
-        big_energy->group_count++;
-        if (big_energy->group_count >= BIG_ENERGY_GROUP_TARGET)
-        {
-            big_energy->state = BIG_ENERGY_STATE_SUCCESS;
-            big_energy->first_hit_armor = BIG_ENERGY_INVALID_ARMOR;
-            big_energy->deadline_ms = 0U;
-            big_energy_refresh_lights(big_energy);
-            return;
-        }
-
+        /* 不限制单块装甲只能命中一次：activated_mask 不再参与组选择 */
+        big_energy->first_hit_armor = BIG_ENERGY_INVALID_ARMOR;
         big_energy_select_pair(big_energy, now_ms);
     }
 }

@@ -23,6 +23,7 @@ static void energy_mechanism_sync_outputs(energy_mechanism_t *energy_mechanism)
     else
     {
         energy_mechanism_copy_lights(energy_mechanism, energy_mechanism->big_energy.light_state);
+        /* 大能量：hit_state = 已成功击打的组数（每组一次命中即成功） */
         energy_mechanism->hit_state = energy_mechanism->big_energy.group_count;
 
         if (energy_mechanism->hit_state == 0U)
