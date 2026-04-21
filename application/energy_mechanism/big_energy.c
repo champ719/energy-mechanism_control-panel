@@ -62,7 +62,7 @@ static void big_energy_reset(big_energy_t *big_energy)
     big_energy->activated_mask = 0U;
     big_energy->first_hit_armor = BIG_ENERGY_INVALID_ARMOR;
     big_energy->deadline_ms = 0U;
-    big_energy->speed_phase = 0.0f;
+    big_energy->speed_start_ms = 0U;
 
     for (i = 0U; i < BIG_ENERGY_ACTIVE_COUNT; i++)
     {
@@ -111,6 +111,13 @@ void big_energy_init(big_energy_t *big_energy, uint32_t seed)
 {
     srand(seed + 97U);
     big_energy_reset(big_energy);
+
+    /* 固定在范围内随机挑选 a, w（每次上电/初始化确定一次） */
+    const float rand_unit = (float)rand() / (float)RAND_MAX;
+    const float rand_unit2 = (float)rand() / (float)RAND_MAX;
+    big_energy->speed_a = BIG_ENERGY_SPEED_A_MIN + (BIG_ENERGY_SPEED_A_MAX - BIG_ENERGY_SPEED_A_MIN) * rand_unit;
+    big_energy->speed_w = BIG_ENERGY_SPEED_W_MIN + (BIG_ENERGY_SPEED_W_MAX - BIG_ENERGY_SPEED_W_MIN) * rand_unit2;
+    big_energy->speed_start_ms = 0U;
 }
 
 void big_energy_start(big_energy_t *big_energy, uint32_t now_ms)
@@ -189,25 +196,26 @@ void big_energy_register_hit(big_energy_t *big_energy, uint8_t armor_index, uint
     }
 }
 
-int16_t big_energy_get_target_speed(big_energy_t *big_energy, uint8_t run_enabled, uint8_t rotation_direction)
+int16_t big_energy_get_target_speed(big_energy_t *big_energy, uint8_t run_enabled, uint8_t rotation_direction, uint32_t now_ms)
 {
-    static const float speed_amplitude = 1.0f;
-    static const float speed_frequency = 2.0f;
-    float speed_bias = 2.090f - speed_amplitude;
-    float target_speed = 0.0f;
-
     if (run_enabled == 0U)
     {
         return 0;
     }
 
-    big_energy->speed_phase += 0.005f;
-    if (big_energy->speed_phase >= 60000.0f)
+    if (big_energy->speed_start_ms == 0U)
     {
-        big_energy->speed_phase = 0.0f;
+        big_energy->speed_start_ms = now_ms;
     }
 
-    target_speed = 9.55f * (speed_amplitude * sinf(speed_frequency * big_energy->speed_phase) + speed_bias) * 240.0f;
+    /* t: 秒 */
+    const float t = ((float)(now_ms - big_energy->speed_start_ms)) / 1000.0f;
+    const float a = big_energy->speed_a;
+    const float w = big_energy->speed_w;
+    const float b = 2.090f - a;
+    const float spd_rad_s = a * sinf(w * t) + b;
+    /* 转换到电机转速(rpm)：rpm = rad/s * 60/(2π) * 240 */
+    float target_speed = spd_rad_s * 9.549296f * 240.0f;
     if (rotation_direction == 1U)
     {
         target_speed = -target_speed;

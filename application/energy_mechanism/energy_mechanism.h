@@ -38,7 +38,10 @@ void energy_mechanism_set_mode(energy_mechanism_t *energy_mechanism, uint8_t mod
 void energy_mechanism_update(energy_mechanism_t *energy_mechanism, uint32_t now_ms);
 void energy_mechanism_register_hit(energy_mechanism_t *energy_mechanism, uint8_t armor_index, uint32_t now_ms);
 void energy_mechanism_apply_hits(energy_mechanism_t *energy_mechanism, uint8_t *hit_flags, uint32_t now_ms);
-int16_t energy_mechanism_get_target_speed(energy_mechanism_t *energy_mechanism, uint8_t run_enabled, uint8_t rotation_direction);
+int16_t energy_mechanism_get_target_speed(energy_mechanism_t *energy_mechanism,
+                                          uint8_t run_enabled,
+                                          uint8_t rotation_direction,
+                                          uint32_t now_ms);
 
 const uint8_t *energy_mechanism_get_light_state(const energy_mechanism_t *energy_mechanism);
 uint8_t energy_mechanism_get_hit_state(const energy_mechanism_t *energy_mechanism);

@@ -26,17 +26,30 @@ static void small_energy_refresh_lights(small_energy_t *small_energy)
 
 static void small_energy_select_next_target(small_energy_t *small_energy, uint32_t now_ms)
 {
+    /* 规则：1号灯板（index=0，对应0x001）固定在最后一个点亮 */
+    const uint8_t fixed_last_armor = 0U;
     uint8_t candidates[SMALL_ENERGY_ARMOR_COUNT];
     uint8_t candidate_count = 0;
     uint8_t i = 0;
 
     for (i = 0; i < SMALL_ENERGY_ARMOR_COUNT; i++)
     {
-        if ((small_energy->activated_mask & (1U << i)) == 0U)
+        if ((small_energy->activated_mask & (1U << i)) == 0U && i != fixed_last_armor)
         {
             candidates[candidate_count] = i;
             candidate_count++;
         }
+    }
+
+    /* 如果除固定灯板外都已激活，则最后才点亮固定灯板 */
+    if (candidate_count == 0U && (small_energy->activated_mask & (1U << fixed_last_armor)) == 0U)
+    {
+        small_energy->state = SMALL_ENERGY_STATE_ACTIVATING;
+        small_energy->current_target = fixed_last_armor;
+        small_energy->deadline_ms = now_ms + SMALL_ENERGY_HIT_WINDOW_MS;
+        small_energy->target_start_ms = now_ms;
+        small_energy_refresh_lights(small_energy);
+        return;
     }
 
     if (candidate_count == 0U)
@@ -139,17 +152,29 @@ void small_energy_register_hit(small_energy_t *small_energy, uint8_t armor_index
         }
         else if (channel[1] > 1400U) // Joystick down, hit one of the remaining armors
         {
+            const uint8_t fixed_last_armor = 0U;
             uint8_t candidates[SMALL_ENERGY_ARMOR_COUNT];
             uint8_t candidate_count = 0;
             uint8_t i = 0;
 
             for (i = 0; i < SMALL_ENERGY_ARMOR_COUNT; i++)
             {
-                if (i != small_energy->current_target && (small_energy->activated_mask & (1U << i)) == 0U)
+                if (i != small_energy->current_target &&
+                    (small_energy->activated_mask & (1U << i)) == 0U &&
+                    i != fixed_last_armor)
                 {
                     candidates[candidate_count] = i;
                     candidate_count++;
                 }
+            }
+
+            /* 若除了固定灯板外都没有可选项，则允许命中固定灯板 */
+            if (candidate_count == 0U &&
+                fixed_last_armor != small_energy->current_target &&
+                (small_energy->activated_mask & (1U << fixed_last_armor)) == 0U)
+            {
+                candidates[0] = fixed_last_armor;
+                candidate_count = 1U;
             }
 
             if (candidate_count > 0)

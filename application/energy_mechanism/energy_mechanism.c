@@ -123,7 +123,8 @@ void energy_mechanism_apply_hits(energy_mechanism_t *energy_mechanism, uint8_t *
 
 int16_t energy_mechanism_get_target_speed(energy_mechanism_t *energy_mechanism,
                                           uint8_t run_enabled,
-                                          uint8_t rotation_direction)
+                                          uint8_t rotation_direction,
+                                          uint32_t now_ms)
 {
     if (run_enabled == 0U)
     {
@@ -134,11 +135,21 @@ int16_t energy_mechanism_get_target_speed(energy_mechanism_t *energy_mechanism,
     {
         return big_energy_get_target_speed(&energy_mechanism->big_energy,
                                            run_enabled,
-                                           rotation_direction);
+                                           rotation_direction,
+                                           now_ms);
     }
 
     /* 小能量固定转速 */
-    return (rotation_direction != 0U) ? -2000 : 2000;
+    /* 小能量：固定角速度 1/3π rad/s */
+    {
+        const float spd_rad_s = 3.1415926f / 3.0f;
+        float target_speed = spd_rad_s * 9.549296f * 240.0f; /* rpm */
+        if (rotation_direction != 0U)
+        {
+            target_speed = -target_speed;
+        }
+        return (int16_t)target_speed;
+    }
 }
 
 const uint8_t *energy_mechanism_get_light_state(const energy_mechanism_t *energy_mechanism)

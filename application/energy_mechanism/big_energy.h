@@ -10,6 +10,12 @@
 #define BIG_ENERGY_FIRST_HIT_WINDOW_MS 2500U
 #define BIG_ENERGY_SECOND_HIT_WINDOW_MS 1500U
 
+/* 目标角速度参数范围（单位：rad/s） */
+#define BIG_ENERGY_SPEED_A_MIN 0.780f
+#define BIG_ENERGY_SPEED_A_MAX 1.045f
+#define BIG_ENERGY_SPEED_W_MIN 1.884f
+#define BIG_ENERGY_SPEED_W_MAX 2.000f
+
 typedef enum
 {
     BIG_ENERGY_STATE_IDLE = 0,
@@ -33,7 +39,10 @@ typedef struct
     uint8_t first_hit_armor;
     uint8_t light_state[BIG_ENERGY_ARMOR_COUNT];
     uint32_t deadline_ms;
-    float speed_phase;
+    /* spd(rad/s) = a*sin(w*t) + b, b = 2.090 - a */
+    float speed_a;
+    float speed_w;
+    uint32_t speed_start_ms;
     uint8_t activated_mask;
 } big_energy_t;
 
@@ -42,6 +51,6 @@ void big_energy_start(big_energy_t *big_energy, uint32_t now_ms);
 void big_energy_stop(big_energy_t *big_energy);
 void big_energy_update(big_energy_t *big_energy, uint32_t now_ms);
 void big_energy_register_hit(big_energy_t *big_energy, uint8_t armor_index, uint32_t now_ms);
-int16_t big_energy_get_target_speed(big_energy_t *big_energy, uint8_t run_enabled, uint8_t rotation_direction);
+int16_t big_energy_get_target_speed(big_energy_t *big_energy, uint8_t run_enabled, uint8_t rotation_direction, uint32_t now_ms);
 
 #endif

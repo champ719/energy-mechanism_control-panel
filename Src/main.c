@@ -271,7 +271,7 @@ int main(void)
             Sine_state = 0U;
         }
 
-        PID_moter1.error = (float)energy_mechanism_get_target_speed(&g_energy_mechanism, Sine_state, rotation_direction) - (float)motor_chassis.speed_rpm;
+        PID_moter1.error = (float)energy_mechanism_get_target_speed(&g_energy_mechanism, Sine_state, rotation_direction, now_ms) - (float)motor_chassis.speed_rpm;
         ctrl_3508((int16_t)PID_coculate(&PID_moter1));
     }
     else
