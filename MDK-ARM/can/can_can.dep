@@ -1,7 +1,7 @@
 Dependencies for Project 'can', Target 'can': (DO NOT MODIFY !)
 CompilerVersion: 6240000::V6.24::ARMCLANG
 F (startup_stm32f407xx.s)(0x67FA5232)(--cpu Cortex-M4.fp.sp -g --diag_suppress=A1950W-I.\RTE\_can-IC:\Users\CHAMP\AppData\Local\Arm\Packs\ARM\CMSIS\6.3.0\CMSIS\Core\Include--pd "__UVISION_VERSION SETA 543"--pd "STM32F407xx SETA 1"--pd "_RTE_ SETA 1"--list startup_stm32f407xx.lst--xref -o can\startup_stm32f407xx.o--depend can\startup_stm32f407xx.d)
-F (../Src/main.c)(0x69E76297)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O1 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../application -I ../bsp/boards -I ../../14.CAN -I ../MDK-ARM-I./RTE/_can-IC:/Users/CHAMP/AppData/Local/Arm/Packs/ARM/CMSIS/6.3.0/CMSIS/Core/Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx -DUSE_HAL_DRIVER -DSTM32F407xx-o can/main.o -MMD)
+F (../Src/main.c)(0x69EB54DB)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O1 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../application -I ../bsp/boards -I ../../14.CAN -I ../MDK-ARM-I./RTE/_can-IC:/Users/CHAMP/AppData/Local/Arm/Packs/ARM/CMSIS/6.3.0/CMSIS/Core/Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx -DUSE_HAL_DRIVER -DSTM32F407xx-o can/main.o -MMD)
 I (..\Inc\main.h)(0x67827B74)
 I (..\Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal.h)(0x674F0542)
 I (..\Inc\stm32f4xx_hal_conf.h)(0x67FA4F22)
@@ -32,7 +32,7 @@ I (..\Inc\usart.h)(0x67FA4F22)
 I (..\Inc\gpio.h)(0x67827B72)
 I (..\application\CAN_receive.h)(0x696C11DA)
 I (..\application\struct_typedef.h)(0x63135A26)
-I (..\application\energy_mechanism\energy_mechanism.h)(0x69E761C8)
+I (..\application\energy_mechanism\energy_mechanism.h)(0x69EB5639)
 I (..\application\energy_mechanism\big_energy.h)(0x69E7615E)
 I (..\application\energy_mechanism\small_energy.h)(0x69DE1869)
 I (..\MDK-ARM\pid.h)(0x67FB8372)
@@ -244,7 +244,7 @@ I (..\Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_flash_ramfunc.h)(0x674F0542
 I (..\Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_pwr.h)(0x674F0542)
 I (..\Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_pwr_ex.h)(0x674F0542)
 I (..\Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_uart.h)(0x674F0542)
-I (..\application\energy_mechanism\energy_mechanism.h)(0x69E761C8)
+I (..\application\energy_mechanism\energy_mechanism.h)(0x69EB5639)
 I (..\application\energy_mechanism\big_energy.h)(0x69E7615E)
 I (..\application\energy_mechanism\small_energy.h)(0x69DE1869)
 F (..\application\CAN_receive.h)(0x696C11DA)()
@@ -257,12 +257,12 @@ F (..\application\energy_mechanism\big_energy.c)(0x69E761BC)(-xc -std=c99 --targ
 I (..\application\energy_mechanism\big_energy.h)(0x69E7615E)
 I (..\application\struct_typedef.h)(0x63135A26)
 F (..\application\energy_mechanism\big_energy.h)(0x69E7615E)()
-F (..\application\energy_mechanism\energy_mechanism.c)(0x69E76286)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O1 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../application -I ../bsp/boards -I ../../14.CAN -I ../MDK-ARM-I./RTE/_can-IC:/Users/CHAMP/AppData/Local/Arm/Packs/ARM/CMSIS/6.3.0/CMSIS/Core/Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx -DUSE_HAL_DRIVER -DSTM32F407xx-o can/energy_mechanism.o -MMD)
-I (..\application\energy_mechanism\energy_mechanism.h)(0x69E761C8)
+F (..\application\energy_mechanism\energy_mechanism.c)(0x69EB54DD)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O1 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../application -I ../bsp/boards -I ../../14.CAN -I ../MDK-ARM-I./RTE/_can-IC:/Users/CHAMP/AppData/Local/Arm/Packs/ARM/CMSIS/6.3.0/CMSIS/Core/Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx -DUSE_HAL_DRIVER -DSTM32F407xx-o can/energy_mechanism.o -MMD)
+I (..\application\energy_mechanism\energy_mechanism.h)(0x69EB5639)
 I (..\application\energy_mechanism\big_energy.h)(0x69E7615E)
 I (..\application\struct_typedef.h)(0x63135A26)
 I (..\application\energy_mechanism\small_energy.h)(0x69DE1869)
-F (..\application\energy_mechanism\energy_mechanism.h)(0x69E761C8)()
+F (..\application\energy_mechanism\energy_mechanism.h)(0x69EB5639)()
 F (.\pid.c)(0x67FBBB3E)(-xc -std=c99 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O1 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../application -I ../bsp/boards -I ../../14.CAN -I ../MDK-ARM-I./RTE/_can-IC:/Users/CHAMP/AppData/Local/Arm/Packs/ARM/CMSIS/6.3.0/CMSIS/Core/Include-D__UVISION_VERSION="543" -DSTM32F407xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F407xx -DUSE_HAL_DRIVER -DSTM32F407xx-o can/pid.o -MMD)
 I (pid.h)(0x67FB8372)
 F (.\pid.h)(0x67FB8372)()
