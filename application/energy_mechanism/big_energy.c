@@ -1,4 +1,5 @@
 #include "energy_mechanism/big_energy.h"
+#include "energy_mechanism/energy_mechanism_config.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -214,8 +215,8 @@ int16_t big_energy_get_target_speed(big_energy_t *big_energy, uint8_t run_enable
     const float w = big_energy->speed_w;
     const float b = 2.090f - a;
     const float spd_rad_s = a * sinf(w * t) + b;
-    /* 转换到电机转速(rpm)：rpm = rad/s * 60/(2π) * 240 */
-    float target_speed = spd_rad_s * 9.549296f * 240.0f;
+    /* 转换到电机转子转速(rpm)：rpm = rad/s * 60/(2π) * 总减速比 */
+    float target_speed = spd_rad_s * 9.549296f * ENERGY_TOTAL_REDUCTION_RATIO;
     if (rotation_direction == 1U)
     {
         target_speed = -target_speed;

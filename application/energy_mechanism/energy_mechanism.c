@@ -1,4 +1,5 @@
 #include "energy_mechanism/energy_mechanism.h"
+#include "energy_mechanism/energy_mechanism_config.h"
 #include <stddef.h>
 
 /* 拷贝灯状态 */
@@ -143,7 +144,7 @@ int16_t energy_mechanism_get_target_speed(energy_mechanism_t *energy_mechanism,
     /* 小能量：固定角速度 1/3π rad/s */
     {
         const float spd_rad_s = 3.1415926f / 3.0f;
-        float target_speed = spd_rad_s * 9.549296f * 240.0f; /* rpm */
+        float target_speed = spd_rad_s * 9.549296f * ENERGY_TOTAL_REDUCTION_RATIO; /* motor rotor rpm */
         if (rotation_direction != 0U)
         {
             target_speed = -target_speed;

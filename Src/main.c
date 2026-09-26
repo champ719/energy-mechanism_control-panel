@@ -46,11 +46,21 @@ uint8_t rotation_direction = 0U;
 uint8_t energy_mode = ENERGY_MODE_BIG;
 uint8_t last_channel_state = 1U; // 0: up, 1: mid, 2: down
 
-float pid_kp = 20.0f;
-float pid_ki = 3.0f;
-float pid_kd = 1.0f;
+/* 调试变量：单位均为3508电机转子转速 rpm。 */
+volatile int16_t big_energy_target_speed_rpm = 0;
+volatile int16_t big_energy_current_speed_rpm = 0;
+volatile int16_t small_energy_target_speed_rpm = 0;
+volatile int16_t small_energy_current_speed_rpm = 0;
+
+/* 电机速度一阶低通滤波：alpha越小越平滑，但延迟越大。 */
+volatile float motor_speed_filtered_rpm = 0.0f;
+volatile float motor_speed_filter_alpha = 0.05f;
+
+float pid_kp = 85.0f;
+float pid_ki = 0.0f;
+float pid_kd = 2.0f;
 float pid_i_limit = 5000.0f;
-int16_t pid_out_limit = 5000;
+int16_t pid_out_limit = 16000;
 
 energy_mechanism_t g_energy_mechanism;
 /* USER CODE END PTD */
@@ -101,7 +111,7 @@ static void sanitize_remote_channels(void)
 static uint8_t remote_is_run_enabled(void)
 {
     /* SD上=运行，SD下=急停 */
-    if (switch_remote[REMOTE_SWITCH_SD] == REMOTE_SWITCH_UP)
+    if (switch_remote[REMOTE_SWITCH_SD] != REMOTE_SWITCH_DOWN)
     {
         return 1U;
     }
@@ -144,6 +154,8 @@ static uint8_t remote_get_color(void)
 
 static void stop_all_motors(void)
 {
+    big_energy_target_speed_rpm = 0;
+    small_energy_target_speed_rpm = 0;
     PID_moter1.I = 0.0f;
     PID_moter1.pre_error = 0.0f;
     PID_moter1.error = 0.0f;
@@ -253,6 +265,33 @@ int main(void)
     color = remote_get_color();
     energy_mechanism_set_mode(&g_energy_mechanism, energy_mode, now_ms);
 
+    {
+        float alpha = motor_speed_filter_alpha;
+        if (alpha < 0.0f)
+        {
+            alpha = 0.0f;
+        }
+        else if (alpha > 1.0f)
+        {
+            alpha = 1.0f;
+        }
+
+        motor_speed_filtered_rpm += alpha * ((float)motor_chassis.speed_rpm -
+                                             motor_speed_filtered_rpm);
+    }
+
+    /* 调试变量记录滤波后的反馈；原始反馈仍为motor_chassis.speed_rpm。 */
+    if (energy_mode == ENERGY_MODE_BIG)
+    {
+        big_energy_current_speed_rpm = (int16_t)motor_speed_filtered_rpm;
+        small_energy_current_speed_rpm = 0;
+    }
+    else
+    {
+        big_energy_current_speed_rpm = 0;
+        small_energy_current_speed_rpm = (int16_t)motor_speed_filtered_rpm;
+    }
+
     PID_moter1.Kp = pid_kp;   
     PID_moter1.Ki = pid_ki;
     PID_moter1.Kd = pid_kd;
@@ -271,7 +310,26 @@ int main(void)
             Sine_state = 0U;
         }
 
-        PID_moter1.error = (float)energy_mechanism_get_target_speed(&g_energy_mechanism, Sine_state, rotation_direction, now_ms) - (float)motor_chassis.speed_rpm;
+        if (energy_mode == ENERGY_MODE_BIG)
+        {
+            big_energy_target_speed_rpm = energy_mechanism_get_target_speed(&g_energy_mechanism,
+                                                                            Sine_state,
+                                                                            rotation_direction,
+                                                                            now_ms);
+            small_energy_target_speed_rpm = 0;
+            PID_moter1.error = (float)big_energy_target_speed_rpm -
+                               motor_speed_filtered_rpm;
+        }
+        else
+        {
+            small_energy_target_speed_rpm = energy_mechanism_get_target_speed(&g_energy_mechanism,
+                                                                              Sine_state,
+                                                                              rotation_direction,
+                                                                              now_ms);
+            big_energy_target_speed_rpm = 0;
+            PID_moter1.error = (float)small_energy_target_speed_rpm -
+                               motor_speed_filtered_rpm;
+        }
         ctrl_3508((int16_t)PID_coculate(&PID_moter1));
     }
     else
