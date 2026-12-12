@@ -1,0 +1,33 @@
+{
+    "emberprobe.sampleFrequencyHz": 20,
+    "cmake.cmakePath": "C:/Program Files/JetBrains/CLion 2025.3/bin/cmake/win/x64/bin/cmake.exe",
+    "cmake.environment": {
+        "PATH": "C:/Program Files/JetBrains/CLion 2025.3/bin/ninja/win/x64;C:/clion-toolchain/arm-gnu-toolchain-13.3.rel1-mingw-w64-i686-arm-none-eabi/bin;${env:PATH}"
+    },
+    "cmake.options.statusBarVisibility": "hidden",
+    "cmake.options.advanced": {
+        "build": {
+            "statusBarVisibility": "visible"
+        },
+        "debug": {
+            "statusBarVisibility": "hidden"
+        },
+        "launch": {
+            "statusBarVisibility": "hidden"
+        }
+    },
+    "debug.showInStatusBar": "never",
+    "liveshare.showInStatusBar": "never",
+    "cmake.useCMakePresets": "always",
+    "cmake.configureArgs": [],
+    "stm32cube-ide-build-cmake.ignoreCubeProjectDiscovery": true,
+    "cmake.preferredGenerators": [
+        "Ninja"
+    ],
+    "stm32cube-ide-clangd.path": "cube",
+    "stm32cube-ide-clangd.arguments": [
+        "starm-clangd",
+        "--query-driver=${env:CUBE_BUNDLE_PATH}/gnu-tools-for-stm32/14.3.1+st.2/bin/arm-none-eabi-gcc*",
+        "--query-driver=${env:CUBE_BUNDLE_PATH}/gnu-tools-for-stm32/14.3.1+st.2/bin/arm-none-eabi-g++*"
+    ]
+}

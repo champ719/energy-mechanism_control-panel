@@ -1,0 +1,7 @@
+*** Using Compiler 'V6.24', folder: 'C:\Users\CHAMP\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin'
+Build target 'can'
+compiling main.c...
+linking...
+Program Size: Code=16224 RO-data=548 RW-data=32 ZI-data=5776  
+"can\can.axf" - 0 Error(s), 0 Warning(s).
+Build Time Elapsed:  00:00:02

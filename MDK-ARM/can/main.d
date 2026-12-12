@@ -21,10 +21,12 @@ can/main.o: ..\Src\main.c ..\Inc\main.h \
   ..\Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_flash_ramfunc.h \
   ..\Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_pwr.h \
   ..\Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_pwr_ex.h \
+  ..\Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_tim.h \
+  ..\Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_tim_ex.h \
   ..\Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_uart.h ..\Inc\can.h \
-  ..\Inc\dma.h ..\Inc\usart.h ..\Inc\gpio.h ..\application\CAN_receive.h \
-  ..\application\struct_typedef.h \
+  ..\Inc\dma.h ..\Inc\usart.h ..\Inc\gpio.h ..\Inc\tim.h \
+  ..\application\CAN_receive.h ..\application\struct_typedef.h \
   ..\application\energy_mechanism\energy_mechanism.h \
   ..\application\energy_mechanism\big_energy.h \
   ..\application\energy_mechanism\small_energy.h ..\MDK-ARM\pid.h \
-  ..\MDK-ARM\remote.h
+  ..\MDK-ARM\remote.h ..\ws2812\ws2812.h

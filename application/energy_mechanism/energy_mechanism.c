@@ -2,6 +2,9 @@
 #include "energy_mechanism/energy_mechanism_config.h"
 #include <stddef.h>
 
+#define SUCCESS_BLINK_PHASE_MS 300U
+#define SUCCESS_BLINK_COUNT 5U
+
 /* 拷贝灯状态 */
 static void energy_mechanism_copy_lights(energy_mechanism_t *energy_mechanism, const uint8_t *source)
 {
@@ -43,6 +46,8 @@ void energy_mechanism_init(energy_mechanism_t *energy_mechanism, uint32_t seed)
     energy_mechanism->mode = ENERGY_MODE_BIG;
     energy_mechanism->light_mode = LIGHT_MODE_OFF;
     energy_mechanism->hit_state = 0U;
+    energy_mechanism->success_blink_start_ms = 0U;
+    energy_mechanism->success_blink_active = 0U;
 
     small_energy_init(&energy_mechanism->small_energy, seed);
     big_energy_init(&energy_mechanism->big_energy, seed);
@@ -67,6 +72,7 @@ void energy_mechanism_set_mode(energy_mechanism_t *energy_mechanism, uint8_t mod
     }
 
     energy_mechanism->mode = mode;
+    energy_mechanism->success_blink_active = 0U;
 
     if (mode == ENERGY_MODE_SMALL)
     {
@@ -98,6 +104,7 @@ void energy_mechanism_update(energy_mechanism_t *energy_mechanism, uint32_t now_
 
 void energy_mechanism_register_hit(energy_mechanism_t *energy_mechanism, uint8_t armor_index, uint32_t now_ms)
 {
+    const uint8_t was_successful = energy_mechanism_is_successful(energy_mechanism);
     if (energy_mechanism->mode == ENERGY_MODE_SMALL)
     {
         small_energy_register_hit(&energy_mechanism->small_energy, armor_index, now_ms);
@@ -105,6 +112,12 @@ void energy_mechanism_register_hit(energy_mechanism_t *energy_mechanism, uint8_t
     else
     {
         big_energy_register_hit(&energy_mechanism->big_energy, armor_index, now_ms);
+    }
+
+    if (was_successful == 0U && energy_mechanism_is_successful(energy_mechanism) != 0U)
+    {
+        energy_mechanism->success_blink_start_ms = now_ms;
+        energy_mechanism->success_blink_active = 1U;
     }
 
     energy_mechanism_sync_outputs(energy_mechanism);
@@ -155,8 +168,32 @@ int16_t energy_mechanism_get_target_speed(energy_mechanism_t *energy_mechanism,
 
 const uint8_t *energy_mechanism_get_light_state(const energy_mechanism_t *energy_mechanism)
 {
+    if (energy_mechanism_is_successful(energy_mechanism) != 0U)
+    {
+        /* 使用成功图案，避免 CAN 命中回调改写灯板状态。 */
+        return energy_mechanism->mode == ENERGY_MODE_SMALL
+                   ? energy_mechanism->small_energy.light_state
+                   : energy_mechanism->big_energy.light_state;
+    }
     return energy_mechanism->light_state;
- }
+}
+
+uint8_t energy_mechanism_success_blink_is_off(energy_mechanism_t *energy_mechanism, uint32_t now_ms)
+{
+    if (energy_mechanism->success_blink_active == 0U)
+    {
+        return 0U;
+    }
+
+    const uint32_t elapsed_ms = now_ms - energy_mechanism->success_blink_start_ms;
+    if (elapsed_ms >= 2U * SUCCESS_BLINK_COUNT * SUCCESS_BLINK_PHASE_MS)
+    {
+        energy_mechanism->success_blink_active = 0U;
+        return 0U;
+    }
+
+    return (elapsed_ms / SUCCESS_BLINK_PHASE_MS) % 2U;
+}
 
 uint8_t energy_mechanism_get_hit_state(const energy_mechanism_t *energy_mechanism)
 {
@@ -209,4 +246,12 @@ uint8_t energy_mechanism_get_state(const energy_mechanism_t *energy_mechanism)
     {
         return energy_mechanism->big_energy.state;
     }
+}
+
+uint8_t energy_mechanism_is_successful(const energy_mechanism_t *energy_mechanism)
+{
+    const uint8_t success_state = energy_mechanism->mode == ENERGY_MODE_SMALL
+                                      ? SMALL_ENERGY_STATE_SUCCESS
+                                      : BIG_ENERGY_STATE_SUCCESS;
+    return energy_mechanism_get_state(energy_mechanism) == success_state;
 }

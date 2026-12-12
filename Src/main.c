@@ -24,6 +24,7 @@
 #include "dma.h"
 #include "usart.h"
 #include "gpio.h"
+#include "tim.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -31,6 +32,7 @@
 #include "energy_mechanism/energy_mechanism.h"
 #include "pid.h"
 #include "remote.h"
+#include "ws2812.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -38,7 +40,6 @@
 motor_measure_t motor_chassis;
 PID_t PID_moter1;
 
-uint8_t receive_data[REMOTE_SBUS_FRAME_LENGTH];
 uint8_t Sine_state;
 uint8_t hitted[SMALL_ENERGY_ARMOR_COUNT];
 uint8_t color = 0U;
@@ -52,13 +53,16 @@ volatile int16_t big_energy_current_speed_rpm = 0;
 volatile int16_t small_energy_target_speed_rpm = 0;
 volatile int16_t small_energy_current_speed_rpm = 0;
 
-/* 电机速度一阶低通滤波：alpha越小越平滑，但延迟越大。 */
-volatile float motor_speed_filtered_rpm = 0.0f;
-volatile float motor_speed_filter_alpha = 0.05f;
+volatile float big_energy_pid_kp = 9.0f;
+volatile float big_energy_pid_ki = 0.0f;
+volatile float big_energy_pid_kd = 0.0f;
+volatile float big_energy_speed_kff = 2.3f;
 
-float pid_kp = 85.0f;
-float pid_ki = 0.0f;
-float pid_kd = 2.0f;
+volatile float small_energy_pid_kp = 5.0f;
+volatile float small_energy_pid_ki = 0.0f;
+volatile float small_energy_pid_kd = 0.0f;
+volatile float small_energy_speed_kff = 2.0f;
+
 float pid_i_limit = 5000.0f;
 int16_t pid_out_limit = 16000;
 
@@ -89,8 +93,9 @@ static uint8_t remote_is_run_enabled(void);
 static uint8_t remote_get_energy_mode(void);
 static uint8_t remote_get_rotation_direction(void);
 static uint8_t remote_get_color(void);
+static void update_local_light_color(uint8_t selected_color);
 static void stop_all_motors(void);
-static void send_light_frames(uint8_t hit_state);
+static void send_light_frames(uint32_t now_ms);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -111,7 +116,8 @@ static void sanitize_remote_channels(void)
 static uint8_t remote_is_run_enabled(void)
 {
     /* SD上=运行，SD下=急停 */
-    if (switch_remote[REMOTE_SWITCH_SD] != REMOTE_SWITCH_DOWN)
+    if ((remote_diagnostics.online != 0U) &&
+        (switch_remote[REMOTE_SWITCH_SD] != REMOTE_SWITCH_DOWN))
     {
         return 1U;
     }
@@ -152,6 +158,37 @@ static uint8_t remote_get_color(void)
     return 0U;
 }
 
+static void update_local_light_color(uint8_t selected_color)
+{
+    static uint8_t last_local_color = 0xFFU;
+    HAL_StatusTypeDef status;
+
+    if (selected_color == last_local_color)
+    {
+        return;
+    }
+
+    /* Use the same color value as the CAN light boards: 0=red, 1=blue. */
+    if (selected_color == 0U)
+    {
+        status = WS2812_ShowColor(255U, 0U, 0U);
+    }
+    else
+    {
+        status = WS2812_ShowColor(0U, 0U, 255U);
+    }
+
+    if (status == HAL_OK)
+    {
+        last_local_color = selected_color;
+    }
+    else
+    {
+        /* Keep the previous value so the next main loop retries. */
+        Error_Handler();
+    }
+}
+
 static void stop_all_motors(void)
 {
     big_energy_target_speed_rpm = 0;
@@ -163,16 +200,19 @@ static void stop_all_motors(void)
     ctrl_3508(0);
 }
 
-static void send_light_frames(uint8_t hit_state)
+static void send_light_frames(uint32_t now_ms)
 {
     static const uint16_t ws2812_ids[SMALL_ENERGY_ARMOR_COUNT] = 
     {0x001U, 0x002U, 0x003U, 0x004U, 0x005U};
 
     const uint8_t *light_state = energy_mechanism_get_light_state(&g_energy_mechanism);
+    const uint8_t hit_state = energy_mechanism_get_hit_state(&g_energy_mechanism);
+    const uint8_t lights_off = energy_mechanism_success_blink_is_off(&g_energy_mechanism, now_ms);
 
     for (uint8_t i = 0U; i < SMALL_ENERGY_ARMOR_COUNT; i++)
     {
-        Ctrl_ws2812(ws2812_ids[i], light_state[i], hit_state, color);
+        const uint8_t state = lights_off ? SMALL_ENERGY_LIGHT_OFF : light_state[i];
+        Ctrl_ws2812(ws2812_ids[i], state, hit_state, color);
         HAL_Delay(1);
     }
 }
@@ -210,15 +250,11 @@ int main(void)
   MX_CAN1_Init();
   MX_CAN2_Init();
   MX_USART3_UART_Init();
+  MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
+  update_local_light_color(color);
   can_filter_init();
-  HAL_UART_Receive_DMA(&huart3, receive_data, REMOTE_SBUS_FRAME_LENGTH);
-
-  PID_moter1.Kp = pid_kp;
-  PID_moter1.Ki = pid_ki;
-  PID_moter1.Kd = pid_kd;
-  PID_moter1.I_limit = pid_i_limit;
-  PID_moter1.out_limit = pid_out_limit;
+  remote_init();
 
   energy_mechanism_init(&g_energy_mechanism, HAL_GetTick());
   
@@ -256,47 +292,29 @@ int main(void)
 		
 //		这是有遥控器的正常版本
 		
+    remote_poll();
     uint32_t now_ms = HAL_GetTick();
     sanitize_remote_channels();
 
     Sine_state = remote_is_run_enabled();
+    const uint8_t previous_energy_mode = g_energy_mechanism.mode;
     energy_mode = remote_get_energy_mode();
     rotation_direction = remote_get_rotation_direction();
     color = remote_get_color();
+    update_local_light_color(color);
     energy_mechanism_set_mode(&g_energy_mechanism, energy_mode, now_ms);
 
-    {
-        float alpha = motor_speed_filter_alpha;
-        if (alpha < 0.0f)
-        {
-            alpha = 0.0f;
-        }
-        else if (alpha > 1.0f)
-        {
-            alpha = 1.0f;
-        }
-
-        motor_speed_filtered_rpm += alpha * ((float)motor_chassis.speed_rpm -
-                                             motor_speed_filtered_rpm);
-    }
-
-    /* 调试变量记录滤波后的反馈；原始反馈仍为motor_chassis.speed_rpm。 */
+    const int16_t motor_speed_rpm = motor_chassis.speed_rpm;
     if (energy_mode == ENERGY_MODE_BIG)
     {
-        big_energy_current_speed_rpm = (int16_t)motor_speed_filtered_rpm;
+        big_energy_current_speed_rpm = motor_speed_rpm;
         small_energy_current_speed_rpm = 0;
     }
     else
     {
         big_energy_current_speed_rpm = 0;
-        small_energy_current_speed_rpm = (int16_t)motor_speed_filtered_rpm;
+        small_energy_current_speed_rpm = motor_speed_rpm;
     }
-
-    PID_moter1.Kp = pid_kp;   
-    PID_moter1.Ki = pid_ki;
-    PID_moter1.Kd = pid_kd;
-    PID_moter1.I_limit = pid_i_limit;
-    PID_moter1.out_limit = pid_out_limit;
 
     if (Sine_state != 0U)
     {
@@ -304,33 +322,50 @@ int main(void)
         energy_mechanism_apply_hits(&g_energy_mechanism, hitted, now_ms);
 
         // Stop motor if energy mechanism success
-        if ((energy_mode == ENERGY_MODE_BIG && energy_mechanism_get_state(&g_energy_mechanism) == BIG_ENERGY_STATE_SUCCESS) ||
-            (energy_mode == ENERGY_MODE_SMALL && energy_mechanism_get_state(&g_energy_mechanism) == SMALL_ENERGY_STATE_SUCCESS))
+        if (energy_mechanism_is_successful(&g_energy_mechanism) != 0U)
         {
             Sine_state = 0U;
         }
+    }
 
+    if (Sine_state != 0U)
+    {
+        const int16_t target_speed_rpm = energy_mechanism_get_target_speed(&g_energy_mechanism,
+                                                                          Sine_state,
+                                                                          rotation_direction,
+                                                                          now_ms);
+        float speed_kff;
         if (energy_mode == ENERGY_MODE_BIG)
         {
-            big_energy_target_speed_rpm = energy_mechanism_get_target_speed(&g_energy_mechanism,
-                                                                            Sine_state,
-                                                                            rotation_direction,
-                                                                            now_ms);
+            big_energy_target_speed_rpm = target_speed_rpm;
             small_energy_target_speed_rpm = 0;
-            PID_moter1.error = (float)big_energy_target_speed_rpm -
-                               motor_speed_filtered_rpm;
+            PID_moter1.Kp = big_energy_pid_kp;
+            PID_moter1.Ki = big_energy_pid_ki;
+            PID_moter1.Kd = big_energy_pid_kd;
+            speed_kff = big_energy_speed_kff;
         }
         else
         {
-            small_energy_target_speed_rpm = energy_mechanism_get_target_speed(&g_energy_mechanism,
-                                                                              Sine_state,
-                                                                              rotation_direction,
-                                                                              now_ms);
+            small_energy_target_speed_rpm = target_speed_rpm;
             big_energy_target_speed_rpm = 0;
-            PID_moter1.error = (float)small_energy_target_speed_rpm -
-                               motor_speed_filtered_rpm;
+            PID_moter1.Kp = small_energy_pid_kp;
+            PID_moter1.Ki = small_energy_pid_ki;
+            PID_moter1.Kd = small_energy_pid_kd;
+            speed_kff = small_energy_speed_kff;
         }
-        ctrl_3508((int16_t)PID_coculate(&PID_moter1));
+
+        PID_moter1.I_limit = pid_i_limit;
+        PID_moter1.out_limit = pid_out_limit;
+        PID_moter1.error = (float)target_speed_rpm - motor_speed_rpm;
+        if (energy_mode != previous_energy_mode)
+        {
+            PID_moter1.I = 0.0f;
+            PID_moter1.pre_error = PID_moter1.error;
+        }
+
+        /* 前馈系数的单位为电调电流指令值 / rpm。 */
+        const float feedforward = speed_kff * (float)target_speed_rpm;
+        ctrl_3508((int16_t)PID_coculate(&PID_moter1, feedforward));
     }
     else
     {
@@ -387,7 +422,7 @@ int main(void)
 
     last_channel_state = current_channel_state;
 
-    send_light_frames(energy_mechanism_get_hit_state(&g_energy_mechanism));
+    send_light_frames(HAL_GetTick());
 		HAL_Delay(1);
 
     /* USER CODE END WHILE */

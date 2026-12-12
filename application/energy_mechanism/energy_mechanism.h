@@ -30,6 +30,8 @@ typedef struct
 
     small_energy_t small_energy;
     big_energy_t big_energy;
+    uint32_t success_blink_start_ms;
+    uint8_t success_blink_active;
 
 } energy_mechanism_t;
 
@@ -44,6 +46,7 @@ int16_t energy_mechanism_get_target_speed(energy_mechanism_t *energy_mechanism,
                                           uint32_t now_ms);
 
 const uint8_t *energy_mechanism_get_light_state(const energy_mechanism_t *energy_mechanism);
+uint8_t energy_mechanism_success_blink_is_off(energy_mechanism_t *energy_mechanism, uint32_t now_ms);
 uint8_t energy_mechanism_get_hit_state(const energy_mechanism_t *energy_mechanism);
 
 /* ⭐新增接口 */
@@ -52,5 +55,6 @@ void energy_mechanism_force_off(energy_mechanism_t *energy_mechanism);
 uint8_t energy_mechanism_get_current_target(const energy_mechanism_t *energy_mechanism);
 const uint8_t *energy_mechanism_get_active_pair(const energy_mechanism_t *energy_mechanism);
 uint8_t energy_mechanism_get_state(const energy_mechanism_t *energy_mechanism);
+uint8_t energy_mechanism_is_successful(const energy_mechanism_t *energy_mechanism);
 
 #endif

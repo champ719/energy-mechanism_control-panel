@@ -1,6 +1,7 @@
 --cpu=Cortex-M4.fp.sp
 "can\startup_stm32f407xx.o"
 "can\main.o"
+"can\tim.o"
 "can\gpio.o"
 "can\can.o"
 "can\dma.o"
@@ -8,6 +9,7 @@
 "can\stm32f4xx_it.o"
 "can\stm32f4xx_hal_msp.o"
 "can\system_stm32f4xx.o"
+"can\ws2812.o"
 "can\bsp_can.o"
 "can\can_receive.o"
 "can\small_energy.o"

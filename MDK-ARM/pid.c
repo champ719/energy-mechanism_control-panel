@@ -1,47 +1,33 @@
 #include "pid.h"
 
-float PID_coculate(PID_t *PID)
+float PID_coculate(PID_t *pid, float feedforward)
 {
-    float P=0,I=0,D=0;
-		int out;
-    
-    P=(PID->Kp)*PID->error;
-	D=(PID->Kd)*(PID->error-PID->pre_error);
-	PID->I+=PID->Ki * PID->error;
+    const float proportional = pid->Kp * pid->error;
+    const float derivative = pid->Kd * (pid->error - pid->pre_error);
+    pid->I += pid->Ki * pid->error;
 
-    if(PID->I>=PID->I_limit||PID->I<=-PID->I_limit)
+    if (pid->I > pid->I_limit)
     {
-        if(PID->I>0)
-        {
-            PID->I=PID->I_limit;
-					
-        }
-        else
-        {
-            PID->I=-PID->I_limit;
-        }
+        pid->I = pid->I_limit;
+    }
+    else if (pid->I < -pid->I_limit)
+    {
+        pid->I = -pid->I_limit;
     }
 
-    out=P+PID->I+D;
+    float output = proportional + pid->I + derivative + feedforward;
+    if (output > (float)pid->out_limit)
+    {
+        output = (float)pid->out_limit;
+    }
+    else if (output < -(float)pid->out_limit)
+    {
+        output = -(float)pid->out_limit;
+    }
 
-    if(out>=PID->out_limit||out<=-PID->out_limit)
-	{
-		if(out>0)
-		{
-			out=PID->out_limit;
-		}
-		else
-		{
-			out=-PID->out_limit;
-		}
-		
-	}
-	
-	PID->output = out;
-
-    PID->pre_error=PID->error;
-
-    return out;
+    pid->output = (int)output;
+    pid->pre_error = pid->error;
+    return (float)pid->output;
 }
 
 

@@ -66,7 +66,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
     {
         switch (rx_header.StdId)
         {
-            case 0x202:
+            case 0x201:
             {
                 get_motor_measure(&motor_chassis, rx_data);
                 break;
@@ -111,15 +111,17 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 void ctrl_3508(int16_t current)
 {
     uint32_t send_mail_box;
+    uint8_t motor_can_send_data[8] = {0U};
     chassis_tx_message.StdId = 0x200;
     chassis_tx_message.IDE = CAN_ID_STD;
     chassis_tx_message.RTR = CAN_RTR_DATA;
     chassis_tx_message.DLC = 0x08;
 
-    chassis_can_send_data[2] = current >> 8;
-    chassis_can_send_data[3] = current;
+    /* CAN 0x200 bytes 0..1 control motor ID 1; keep IDs 2..4 at zero. */
+    motor_can_send_data[0] = (uint8_t)((uint16_t)current >> 8);
+    motor_can_send_data[1] = (uint8_t)current;
 
-    HAL_CAN_AddTxMessage(&hcan1, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
+    HAL_CAN_AddTxMessage(&hcan1, &chassis_tx_message, motor_can_send_data, &send_mail_box);
 }
 
 void ctrl_6020(int16_t current,int moter_ID)

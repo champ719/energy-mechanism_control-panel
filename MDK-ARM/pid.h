@@ -13,6 +13,6 @@ typedef struct {
 		int output;
 }PID_t;
 
-float PID_coculate(PID_t *PID);
+float PID_coculate(PID_t *pid, float feedforward);
 
 #endif
